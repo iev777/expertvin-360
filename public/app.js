@@ -63,6 +63,7 @@ async function render() {
   if (!ME) return; // încă neautentificat
   const h = parseHash();
   $('#nav').innerHTML = navHtml(h.page);
+  document.querySelectorAll('#tabbar a[data-p]').forEach(a => a.classList.toggle('on', a.dataset.p === h.page));
   $('.side').classList.remove('open'); document.querySelector('.scrim')?.classList.remove('on');
   const fn = pages[h.page] || pages.dashboard;
   const samePage = render.last === h.page + '/' + (h.id || ''); render.last = h.page + '/' + (h.id || '');
@@ -77,6 +78,12 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function animateView(full) {
   const v = $('#view');
   // pe telefon: orice tabel se derulează orizontal în propriul container
+  v.querySelectorAll('table').forEach(t => {
+    const head = t.rows[0]; if (!head || !head.querySelector('th')) return;
+    const labels = [...head.cells].map(c => c.textContent.trim());
+    head.classList.add('thead'); t.classList.add('stack');
+    [...t.rows].slice(1).forEach(r => [...r.cells].forEach((c, i) => c.dataset.l = c.colSpan > 1 ? '' : (labels[i] || '')));
+  });
   v.querySelectorAll('table').forEach(t => { if (!t.parentElement.classList.contains('tbl')) { const w = document.createElement('div'); w.className = 'tbl'; t.before(w); w.appendChild(t); } });
   if (full) { v.classList.remove('enter'); void v.offsetWidth; v.classList.add('enter'); }
   v.querySelectorAll('.card,.kpi,.phase').forEach((el, i) => { el.classList.add('anim'); el.style.setProperty('--i', Math.min(i, 14)); });
@@ -111,6 +118,7 @@ window.addEventListener('hashchange', render);
 const scrim = document.createElement('div'); scrim.className = 'scrim'; document.body.appendChild(scrim);
 const setMenu = open => { $('.side').classList.toggle('open', open); scrim.classList.toggle('on', open); };
 $('#menuBtn').onclick = () => setMenu(!$('.side').classList.contains('open'));
+$('#tabMenu').onclick = () => setMenu(true);
 scrim.onclick = () => setMenu(false);
 $('#nav').addEventListener('click', e => { if (e.target.closest('a')) setMenu(false); });
 
