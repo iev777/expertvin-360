@@ -1,0 +1,6 @@
+# dependențe (se instalează cu npm install)
+node_modules/
+# baza de date, fișiere încărcate, setări (token Telegram, cheie API) — nu se pun pe GitHub
+data/
+.env
+.DS_Store

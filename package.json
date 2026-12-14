@@ -1,0 +1,16 @@
+{
+  "name": "expertvin-360",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "EXPERTVIN 360 – Intelligent Management Ecosystem (ERP/MRP/CRM/WMS)",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22.5"
+  },
+  "optionalDependencies": {
+    "@anthropic-ai/sdk": "^1.20.0"
+  }
+}
