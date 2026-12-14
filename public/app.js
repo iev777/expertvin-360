@@ -49,13 +49,13 @@ const roleOpts = () => Object.entries(META.roles);
 
 // ---------- navigare ----------
 const NAV = [
-  ['', 'Operațional'], ['dashboard', '📊 Dashboard'], ['comenzi', '📦 Comenzi'], ['calculator', '⏱️ Calculator termen'], ['sarcini', '✅ Sarcini'], ['raport', '🗒️ Raport zilnic'],
-  ['', 'Resurse'], ['produse', '🍾 Produse'], ['materiale', '🧱 Materiale & stoc'], ['achizitii', '🚚 Achiziții'], ['furnizori', '🏭 Furnizori'], ['producere', '⚙️ Producere'], ['depozit', '🗺️ Depozit'],
-  ['', 'Comercial'], ['clienti', '🤝 Clienți'], ['mostre', '🎁 Mostre'], ['plati', '💶 Plăți & cash flow'], ['statistici', '📈 Statistici'],
-  ['', 'Inteligență'], ['asistent', '🤖 Asistent AI'], ['jurnal', '📜 Jurnal', 'director'], ['setari', '⚙️ Setări', 'director'],
+  ['', 'Operațional'], ['dashboard', 'Dashboard'], ['comenzi', 'Comenzi'], ['calculator', 'Calculator termen'], ['sarcini', 'Sarcini'], ['raport', 'Raport zilnic'],
+  ['', 'Resurse'], ['produse', 'Produse'], ['materiale', 'Materiale & stoc'], ['achizitii', 'Achiziții'], ['furnizori', 'Furnizori'], ['producere', 'Producere'], ['depozit', 'Depozit'],
+  ['', 'Comercial'], ['clienti', 'Clienți'], ['mostre', 'Mostre'], ['plati', 'Plăți & cash flow'], ['statistici', 'Statistici'],
+  ['', 'Inteligență'], ['asistent', 'Asistent AI'], ['jurnal', 'Jurnal', 'director'], ['setari', 'Setări', 'director'],
 ];
 function navHtml(cur) {
-  return NAV.filter(n => !n[2] || n[2] === ME.role).map(([k, l]) => k ? `<a href="#/${k}" class="${cur === k ? 'on' : ''}">${l}</a>` : `<div class="sec">${l}</div>`).join('');
+  return NAV.filter(n => !n[2] || n[2] === ME.role).map(([k, l]) => k ? `<a href="#/${k}" class="${cur === k ? 'on' : ''}"><i class=i-${k}></i><span>${l}</span></a>` : `<div class="sec">${l}</div>`).join('');
 }
 const pages = {};
 function parseHash() { const [p, qs] = (location.hash.slice(2) || 'dashboard').split('?'); const parts = p.split('/'); return { page: parts[0] || 'dashboard', id: parts[1], q: Object.fromEntries(new URLSearchParams(qs || '')) }; }
@@ -137,7 +137,9 @@ $('#bell').onclick = async () => {
   const n = $('#notif');
   if (!n.classList.contains('hidden')) return n.classList.add('hidden');
   const list = await api('/notifications');
-  n.innerHTML = list.length ? list.map(x => `<div class="${x.read ? '' : 'unread'}">${x.link ? `<a href="${esc(x.link)}">${esc(x.text)}</a>` : esc(x.text)}<br><span class="small muted">${fdt(x.at)}</span></div>`).join('') : '<div class="muted">Nicio notificare</div>';
+  const kind = t => /^📌/.test(t) ? 'sarcini' : /^➡/.test(t) ? 'comenzi' : /^⏰/.test(t) ? 'clock' : /^(🚨|⚠)/.test(t) ? 'alert' : /^💳/.test(t) ? 'plati' : 'bell';
+  const clean = t => t.replace(/^[\u2190-\u2BFF\u{1F000}-\u{1FAFF}\uFE0F\s]+/u, '');
+  n.innerHTML = list.length ? '<div class="nhead">Notificări</div>' + list.map(x => `<div class="nrow ${x.read ? '' : 'unread'} k-${kind(x.text)}"><i class=i-${kind(x.text)}></i><span>${x.link ? `<a href="${esc(x.link)}">${esc(clean(x.text))}</a>` : esc(clean(x.text))}<br><span class="small muted">${fdt(x.at)}</span></span></div>`).join('') : '<div class="muted" style="padding:16px">Nicio notificare</div>';
   n.classList.remove('hidden'); await api('/notifications/read', 'POST'); refreshMe();
 };
 document.addEventListener('click', e => { if (!e.target.closest('#notif,#bell')) $('#notif').classList.add('hidden'); if (!e.target.closest('#gres,#gsearch')) $('#gres').classList.add('hidden'); });
@@ -173,14 +175,14 @@ pages.dashboard = async () => {
       ${d.orders.map(o => `<tr class="click" onclick="location.hash='#/comenzi/${o.id}'"><td><b>${esc(o.number)}</b></td><td>${o.flag} ${esc(o.client)}</td><td class="small">${o.products.map(p => esc(p.name) + ' × ' + num(p.qty)).join('<br>')}</td>
       <td>${fd(o.deadline)}${o.planned_ready ? `<br><span class="small ${o.status.risk ? 'tag bad' : 'muted'}">est. ${fd(o.planned_ready)}</span>` : ''}</td><td>${tag(o.status)}${pbar(o.status.progress)}</td></tr>`).join('') || '<tr><td colspan=5 class="muted">Nicio comandă activă</td></tr>'}</table></div></div>
     <div>
-      <div class="card"><h2>🤖 Atenționări</h2>${d.alerts.map(a => `<a class="alert ${a.level}" href="${a.link}">${esc(a.text)}</a>`).join('') || '<div class="alert ok">Totul este în regulă.</div>'}</div>
+      <div class="card"><h2><i class=i-asistent></i> Atenționări</h2>${d.alerts.map(a => `<a class="alert ${a.level}" href="${a.link}">${esc(a.text)}</a>`).join('') || '<div class="alert ok">Totul este în regulă.</div>'}</div>
       <div class="card mt"><h2>Sarcinile mele</h2>${taskList(tasks.slice(0, 8))}<a href="#/sarcini" class="small">Toate sarcinile →</a></div>
     </div>
   </div>`;
 };
 function taskList(ts) {
   return ts.length ? `<table>${ts.map(t => `<tr><td><a href="#/sarcini/${t.id}">${esc(t.title)}</a>${t.priority === 'înaltă' ? ' <span class="tag bad">prioritar</span>' : ''}<br><span class="small muted">${esc(t.details || '')}</span></td>
-    <td class="small ${t.due && t.due < META.today ? 'tag bad' : ''}" style="white-space:nowrap">${fd(t.due)}</td><td><button class="btn sm ok" onclick="doneTask(${t.id}, ${JSON.stringify(t.key || '').replace(/"/g, '&quot;')})">✓</button></td></tr>`).join('')}</table>` : '<div class="muted">Nicio sarcină deschisă 🎉</div>';
+    <td class="small ${t.due && t.due < META.today ? 'tag bad' : ''}" style="white-space:nowrap">${fd(t.due)}</td><td><button class="btn sm ok" onclick="doneTask(${t.id}, ${JSON.stringify(t.key || '').replace(/"/g, '&quot;')})">✓</button></td></tr>`).join('')}</table>` : '<div class="muted">Nicio sarcină deschisă </div>';
 }
 window.doneTask = async (id, key) => {
   const m = (key || '').match(/^stage:(\d+):(\d+)$/);
@@ -206,7 +208,7 @@ function itemRow(i = {}) {
     <label>Produs<select name="product_id">${opts(META.products, 'id', p => `${p.name} (${p.code})`, '— alege —').map(o => `<option value="${o[0]}" ${String(o[0]) === String(i.product_id) ? 'selected' : ''}>${esc(o[1])}</option>`).join('')}</select></label>
     <label>Sticle<input name="qty" type="number" min="0" step="1" value="${i.qty || ''}"></label>
     <label>Preț €/sticlă<input name="price" type="number" step="0.01" value="${i.price || ''}" placeholder="din catalog"></label>
-    <button class="btn sm" type="button" onclick="this.parentElement.remove()">✕</button></div>`;
+    <button class="btn sm" type="button" onclick="this.parentElement.remove()"><i class=i-x></i></button></div>`;
 }
 const readItems = root => [...root.querySelectorAll('.item')].map(r => ({ product_id: Number(r.querySelector('[name=product_id]').value), qty: Number(r.querySelector('[name=qty]').value), price: Number(r.querySelector('[name=price]').value) || undefined })).filter(i => i.product_id && i.qty > 0);
 function orderForm() {
@@ -246,7 +248,7 @@ function checkTable(rows) {
   return `<div class="card mt"><h2>Verificarea materialelor</h2><div class="tbl"><table><tr><th>Material</th><th class="num">Fizic</th><th class="num">Rezervat altor comenzi</th><th class="num">Blocat lab.</th><th class="num">Disponibil</th><th class="num">Necesar</th><th class="num">Rezervat comenzii</th><th class="num">În achiziție</th><th class="num">Lipsă</th></tr>
   ${rows.map(r => `<tr><td>${esc(r.name)}</td><td class="num">${num(r.physical ?? '')}</td><td class="num">${num(r.reserved_other ?? 0)}</td><td class="num">${num(r.blocked ?? 0)}</td><td class="num">${num(r.available)}</td><td class="num">${num(r.need)}</td><td class="num">${num(r.reserved_this ?? 0)}</td><td class="num">${num(r.incoming ?? r.transit ?? 0)}</td>
   <td class="num" style="${r.shortage ? 'color:var(--bad);font-weight:700' : 'color:var(--muted)'}">${r.shortage ? num(r.shortage) + ' ' + esc(r.unit) : '—'}</td></tr>`).join('')}</table></div>
-  ${short.length ? `<div class="alert bad">⛔ Comanda nu poate intra în producere. De achiziționat: <b>${short.map(r => num(r.shortage) + ' ' + esc(r.unit) + ' ' + esc(r.name)).join(', ')}</b>.</div>` : '<div class="alert ok">✅ Toate materialele sunt disponibile.</div>'}</div>`;
+  ${short.length ? `<div class="alert bad"><i class=i-ban></i> Comanda nu poate intra în producere. De achiziționat: <b>${short.map(r => num(r.shortage) + ' ' + esc(r.unit) + ' ' + esc(r.name)).join(', ')}</b>.</div>` : '<div class="alert ok"><i class=i-ok></i> Toate materialele sunt disponibile.</div>'}</div>`;
 }
 function planView(p, deadline) {
   if (!p) return '';
@@ -261,7 +263,7 @@ function planView(p, deadline) {
     <div class="gantt mt">${p.materials.filter(m => m.shortage > 0).map(m => bar(m.name, T, m.eta, 'mnt')).join('')}
     ${bar('Producere · ' + p.line.line, p.line.start, p.line.end)}${bar('Laborator', p.lab_day, p.lab_day, 'mine')}</div>
     ${p.materials.filter(m => m.shortage > 0).map(m => `<div class="small muted">• ${esc(m.name)}: ${esc(m.why)} → ${fd(m.eta)}</div>`).join('')}
-    ${delay === null ? '' : delay > 0 ? `<div class="alert bad">⚠️ Întârziere estimată: <b>${delay} zile</b> față de deadline.</div>` : `<div class="alert ok">✅ Se încadrează în termen, rezervă ${-delay} zile.</div>`}
+    ${delay === null ? '' : delay > 0 ? `<div class="alert bad"><i class=i-alert></i> Întârziere estimată: <b>${delay} zile</b> față de deadline.</div>` : `<div class="alert ok"><i class=i-ok></i> Se încadrează în termen, rezervă ${-delay} zile.</div>`}
     <div class="small muted">Calcul: materialul care ajunge cel mai târziu → primul interval liber pe o linie compatibilă → 1 zi control laborator.</div></div>`;
 }
 async function orderDetail(id, q) {
@@ -312,7 +314,7 @@ async function orderDetail(id, q) {
   return `<div class="head"><div class="grow"><a href="#/comenzi" class="small">← Comenzi</a><h1>COMANDA ${esc(o.number)} ${tag(o.status)}</h1><div class="muted">${o.flag} ${esc(o.client)} · ${esc(o.country)} · manager ${esc(o.manager || '—')}</div></div>
     <div style="display:flex;gap:6px;flex-wrap:wrap" class="noprint">${canStage ? `<button class="btn primary" id="stageBtn2">Confirmă: ${esc(cur.name)}</button>` : ''}
     ${can('vanzari') && !o.cancelled ? '<button class="btn" id="editBtn">Modifică</button><button class="btn" id="qtyBtn">Cantități</button>' : ''}<button class="btn" id="docBtn">+ Document</button>
-    ${can('vanzari') && !o.cancelled && o.status.label !== 'Livrată' ? '<button class="btn" id="cancelBtn">Anulează</button>' : ''}<button class="btn" onclick="print()">🖨️</button></div></div>
+    ${can('vanzari') && !o.cancelled && o.status.label !== 'Livrată' ? '<button class="btn" id="cancelBtn">Anulează</button>' : ''}<button class="btn" onclick="print()"><i class=i-print></i></button></div></div>
   <div class="grid g2"><div class="card"><div class="kv">
     <div><span>Data comenzii</span><b>${fd(o.order_date)}</b></div><div><span>Deadline încărcare</span><b>${fd(o.deadline)}</b></div>
     <div><span>Estimat gata</span><b style="color:${o.status.risk ? 'var(--bad)' : 'inherit'}">${fd(o.planned_ready)}</b></div><div><span>Lot</span><b>${esc(o.lot || '—')}</b></div>
@@ -321,7 +323,7 @@ async function orderDetail(id, q) {
     <div><span>Livrare</span><b>${esc(o.incoterms)}</b></div>
     <div><span>Achitat</span><b style="color:var(--ok)">${eur(o.payments.filter(p => p.direction === 'in' && p.status === 'achitat').reduce((a, p) => a + p.amount, 0))}</b></div>
     <div><span>Sold de achitat</span><b>${eur(o.payments.filter(p => p.direction === 'in' && p.status !== 'achitat').reduce((a, p) => a + p.amount, 0))}</b></div>
-    <div><span>Design</span><b>${o.design_confirmed ? '✅ confirmat' : '⏳ neconfirmat'}</b></div></div>${o.notes ? `<p class="small">${esc(o.notes)}</p>` : ''}</div>
+    <div><span>Design</span><b>${o.design_confirmed ? '<i class=i-ok></i> confirmat' : '<i class=i-clock></i> neconfirmat'}</b></div></div>${o.notes ? `<p class="small">${esc(o.notes)}</p>` : ''}</div>
     <div class="card"><h2>Produse</h2><table><tr><th>Produs</th><th class="num">Sticle</th><th class="num">Cutii</th><th class="num">Paleți</th><th class="num">Preț</th><th class="num">Cost/sticlă</th><th class="num">Total</th></tr>
     ${o.items.map(i => `<tr><td>${esc(i.name)}</td><td class="num">${num(i.qty)}</td><td class="num">${num(i.boxes)}</td><td class="num">${i.pallets}</td><td class="num">${eur2(i.price)}</td><td class="num">${eur2(i.unit_cost)}</td><td class="num">${eur(i.qty * i.price)}</td></tr>`).join('')}</table></div></div>
   <div class="card mt"><div class="tabs">${T('etape', 'Etape')}${T('materiale', 'Materiale')}${T('plan', 'Planificare')}${T('plati', 'Plăți')}${T('docs', 'Documente (' + o.documents.length + ')')}${T('sarcini', 'Sarcini')}${T('paleti', 'Paleți')}${T('istoric', 'Istoric')}</div>${body}</div>`;
@@ -374,16 +376,16 @@ async function taskDetail(id) {
     ${t.status !== 'executată' ? `<button class="btn" id="tAssign">Reatribuie</button><button class="btn ok" onclick="doneTask(${t.id}, '${esc(t.key || '')}')">✓ Executat</button>` : ''}</div>
   <div class="grid g2"><div class="card"><h2>Detalii</h2><p>${esc(t.details || '—')}</p>${t.order_id ? `<p>Comanda: <a href="#/comenzi/${t.order_id}">${esc(t.number)}</a></p>` : ''}<p class="small muted">Creată ${fdt(t.created_at)} · sursă: ${esc(t.source)}${t.done_at ? ` · executată ${fdt(t.done_at)} de ${esc(t.done_by_name)}` : ''}</p>
     <h3>Comentarii</h3>${t.comments.map(c => `<div class="alert info"><b>${esc(c.name)}</b> · <span class="small">${fdt(c.at)}</span><br>${esc(c.text)}</div>`).join('') || '<div class="muted small">—</div>'}
-    <textarea id="tc" placeholder="Comentariu…"></textarea><div style="display:flex;gap:8px;margin-top:6px;align-items:center"><label class="chk"><input type="checkbox" id="tprob"> ⚠️ Există o problemă (informează conducerea)</label><div class="spacer"></div><button class="btn" id="tcBtn">Adaugă</button></div></div>
+    <textarea id="tc" placeholder="Comentariu…"></textarea><div style="display:flex;gap:8px;margin-top:6px;align-items:center"><label class="chk"><input type="checkbox" id="tprob"> <i class=i-alert></i> Există o problemă (informează conducerea)</label><div class="spacer"></div><button class="btn" id="tcBtn">Adaugă</button></div></div>
     <div class="card"><h2>Istoric</h2><table>${t.history.map(h => `<tr><td class="small muted">${fdt(h.at)}</td><td>${esc(h.user || 'sistem')}</td><td>${esc(h.action)} ${esc(h.details)}</td></tr>`).join('')}</table></div></div>`;
 }
 pages.raport = async ({ q }) => {
   const r = await api('/report/daily' + (q.user ? '?user=' + q.user : ''));
   afterRender.push(() => { $('#ruser')?.addEventListener('change', e => location.hash = '#/raport?user=' + e.target.value); document.querySelectorAll('.rchk').forEach(c => c.onchange = () => { const n = document.querySelectorAll('.rchk:checked').length; $('#rprog').textContent = `${n} / ${r.tasks.length} executate`; }); });
   return `<div class="head noprint"><div class="grow"><h1>Raport zilnic</h1><div class="muted">Generat automat în fiecare dimineață (${esc('07:45')}) și trimis pe Telegram. Se poate imprima.</div></div>
-    ${ME.role === 'director' ? `<select id="ruser" style="width:auto">${META.users.map(u => `<option value="${u.id}" ${String(u.id) === String(q.user || ME.id) ? 'selected' : ''}>${esc(u.name)} · ${esc(META.roles[u.role])}</option>`).join('')}</select>` : ''}<button class="btn primary" onclick="print()">🖨️ Imprimă</button></div>
+    ${ME.role === 'director' ? `<select id="ruser" style="width:auto">${META.users.map(u => `<option value="${u.id}" ${String(u.id) === String(q.user || ME.id) ? 'selected' : ''}>${esc(u.name)} · ${esc(META.roles[u.role])}</option>`).join('')}</select>` : ''}<button class="btn primary" onclick="print()"><i class=i-print></i> Imprimă</button></div>
   <div class="card"><h1>EXPERTVIN – DAILY REPORT</h1><div class="muted">${fd(r.date)} · ${esc(r.user)} · ${esc(r.role)}</div><div id="rprog" class="small muted mt">0 / ${r.tasks.length} executate</div>
-  <table class="mt">${r.tasks.map(t => `<tr><td style="width:30px"><input type="checkbox" class="rchk" style="width:18px;height:18px"></td><td><b>${esc(t.title)}</b>${t.priority === 'înaltă' ? ' 🔴' : ''}<br><span class="small muted">${t.number ? esc(t.number) + ' · ' : ''}${esc(t.details || '')}</span></td><td style="white-space:nowrap">${t.due ? 'până la ' + fd(t.due) : ''}</td></tr>`).join('') || '<tr><td>Nicio sarcină 🎉</td></tr>'}</table>
+  <table class="mt">${r.tasks.map(t => `<tr><td style="width:30px"><input type="checkbox" class="rchk" style="width:18px;height:18px"></td><td><b>${esc(t.title)}</b>${t.priority === 'înaltă' ? ' <i class="i-dot dotbad"></i>' : ''}<br><span class="small muted">${t.number ? esc(t.number) + ' · ' : ''}${esc(t.details || '')}</span></td><td style="white-space:nowrap">${t.due ? 'până la ' + fd(t.due) : ''}</td></tr>`).join('') || '<tr><td>Nicio sarcină </td></tr>'}</table>
   ${r.alerts.length ? `<h2 class="mt">Necesită atenție prioritară</h2>${r.alerts.map(a => `<div class="alert ${a.level}">${esc(a.text)}</div>`).join('')}` : ''}</div>`;
 };
 
@@ -417,7 +419,7 @@ async function productDetail(id) {
     <div><span>Marjă</span><b>${p.margin_pct.toFixed(1)}%</b></div><div><span>Preț minim (marjă 15%)</span><b>${eur2(p.min_price)}</b></div></div><p class="small muted">Cost = materiale din rețetă × prețul de achiziție + 0,35 € manoperă/energie.</p></div></div>
   <div class="card mt"><div class="head"><h2 class="grow">Rețetă și ambalaj (BOM)</h2>${can('tehnolog') ? '<button class="btn sm" id="ab">+ Material</button>' : ''}</div>
   <table><tr><th>Material</th><th class="num">Cantitate</th><th>Per</th><th class="num">Rezervă %</th><th class="num">Cost unitar</th><th></th></tr>${p.bom.map(b => `<tr><td>${esc(b.name)} <span class="small muted">${esc(b.code)}</span></td><td class="num">${num(b.qty)} ${esc(b.unit)}</td><td>${per[b.per]}</td><td class="num">${b.waste_pct}</td><td class="num">${eur2(b.unit_cost)}</td>
-  <td>${can('tehnolog') ? `<button class="btn sm" onclick="if(confirm('Elimini din rețetă?')) act(()=>api('/bom/${b.id}','DELETE')).then(render)">✕</button>` : ''}</td></tr>`).join('')}</table></div>
+  <td>${can('tehnolog') ? `<button class="btn sm" onclick="if(confirm('Elimini din rețetă?')) act(()=>api('/bom/${b.id}','DELETE')).then(render)"><i class=i-x></i></button>` : ''}</td></tr>`).join('')}</table></div>
   <div class="card mt"><h2>Stoc produs finit</h2>${p.pallets.length ? `<table><tr><th>Palet</th><th class="num">Sticle</th><th>Lot</th><th>Poziție</th></tr>${p.pallets.map(x => `<tr><td><a href="#/depozit?q=${x.code}">${esc(x.code)}</a></td><td class="num">${num(x.qty)}</td><td>${esc(x.lot)}</td><td>${esc(x.location || '—')}</td></tr>`).join('')}</table>` : '<div class="muted">Fără stoc</div>'}</div>`;
 }
 
@@ -440,7 +442,7 @@ pages.materiale = async ({ q }) => {
   ${list.map(m => `<tr><td><b>${esc(m.name)}</b><br><span class="small muted">${esc(m.code)} · ${esc(m.category)}${m.design_confirm ? ' · design' : ''}${m.prepay ? ' · preplată' : ''}</span></td><td class="small">${esc(m.supplier || '')}</td>
     <td class="num">${num(m.qty_physical)}</td><td class="num">${num(m.reserved)}</td><td class="num" style="${m.qty_blocked ? 'color:var(--warn)' : ''}">${num(m.qty_blocked)}</td>
     <td class="num" style="font-weight:700;${m.available < m.safety_stock ? 'color:var(--bad)' : ''}">${num(m.available)} ${esc(m.unit)}</td><td class="num">${num(m.transit)}</td><td class="num">${num(m.safety_stock)}</td><td class="num">${m.lead_days}+${m.transport_days} z</td>
-    <td style="white-space:nowrap">${can('tehnolog', 'logistica') ? `<button class="btn sm" onclick="editMat(${m.id})">✎</button>` : ''}${can('depozit') ? ` <button class="btn sm" onclick="adjMat(${m.id})">Inventar</button>` : ''}${can('laborator') ? (m.qty_blocked ? ` <button class="btn sm" onclick="relMat(${m.id})">Deblochează</button>` : ` <button class="btn sm" onclick="blkMat(${m.id})">Blochează</button>`) : ''}${can('logistica') ? ` <button class="btn sm" onclick="buyMat(${m.id})">Comandă</button>` : ''}</td></tr>`).join('')}</table></div>`;
+    <td style="white-space:nowrap">${can('tehnolog', 'logistica') ? `<button class="btn sm" onclick="editMat(${m.id})"><i class=i-edit></i></button>` : ''}${can('depozit') ? ` <button class="btn sm" onclick="adjMat(${m.id})">Inventar</button>` : ''}${can('laborator') ? (m.qty_blocked ? ` <button class="btn sm" onclick="relMat(${m.id})">Deblochează</button>` : ` <button class="btn sm" onclick="blkMat(${m.id})">Blochează</button>`) : ''}${can('logistica') ? ` <button class="btn sm" onclick="buyMat(${m.id})">Comandă</button>` : ''}</td></tr>`).join('')}</table></div>`;
 };
 const matTabs = t => `<div class="head"><div class="grow"><h1>Materiale & stoc</h1></div></div><div class="tabs"><a href="#/materiale" class="${t === 'stoc' ? 'on' : ''}">Stoc</a><a href="#/materiale?t=prognoza" class="${t === 'prognoza' ? 'on' : ''}">Prognoza achizițiilor</a></div>`;
 const matFields = m => [{ name: 'code', label: 'Cod', value: m.code }, { name: 'name', label: 'Denumire', value: m.name }, { name: 'unit', label: 'Unitate', value: m.unit || 'buc' },
@@ -479,7 +481,7 @@ pages.furnizori = async () => {
   return `<div class="head"><div class="grow"><h1>Furnizori</h1><div class="muted">Evidența întârzierilor și a materialelor livrate.</div></div>${can('logistica') ? '<button class="btn primary" id="ns">+ Furnizor</button>' : ''}</div>
   <div class="card tbl"><table><tr><th>Furnizor</th><th>Țară</th><th>Contact</th><th>Materiale</th><th class="num">Achiziții</th><th class="num">Livrări cu întârziere</th><th class="num">Întârziere medie</th><th></th></tr>
   ${list.map(s => `<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.country)}</td><td class="small">${esc(s.contact || '')} ${esc(s.phone || '')} ${esc(s.email || '')}</td><td class="small">${s.materials.map(esc).join(', ')}</td><td class="num">${s.purchases}</td>
-  <td class="num">${s.received ? `${s.late} / ${s.received}` : '—'}</td><td class="num">${s.avg_delay ? s.avg_delay.toFixed(1) + ' z' : '—'}</td><td>${can('logistica') ? `<button class="btn sm" onclick="editSup(${s.id})">✎</button>` : ''}</td></tr>`).join('')}</table></div>`;
+  <td class="num">${s.received ? `${s.late} / ${s.received}` : '—'}</td><td class="num">${s.avg_delay ? s.avg_delay.toFixed(1) + ' z' : '—'}</td><td>${can('logistica') ? `<button class="btn sm" onclick="editSup(${s.id})"><i class=i-edit></i></button>` : ''}</td></tr>`).join('')}</table></div>`;
 };
 const supFields = s => [{ name: 'name', label: 'Denumire', value: s.name }, { name: 'country', label: 'Țară', value: s.country }, { name: 'contact', label: 'Persoană de contact', value: s.contact }, { name: 'phone', label: 'Telefon', value: s.phone }, { name: 'email', label: 'Email', value: s.email }, { name: 'notes', label: 'Note', type: 'textarea', value: s.notes }];
 window.editSup = id => formModal({ title: 'Editează furnizor', fields: supFields(window._sup.find(s => s.id === id)), submit: v => api('/suppliers/' + id, 'PUT', v) });
@@ -493,7 +495,7 @@ pages.producere = async ({ q }) => {
   window._lines = d.lines;
   return `<div class="head"><div class="grow"><h1>Calendarul liniilor de producere</h1><div class="muted">${fd(d.from)} → ${fd(d.to)} · rezervările se fac automat când comanda are toate materialele.</div></div>
     <a class="btn" href="#/producere?from=${addD(d.from, -14)}">←</a><a class="btn" href="#/producere">Azi</a><a class="btn" href="#/producere?from=${addD(d.from, 14)}">→</a>${can('tehnolog', 'producere') ? '<button class="btn primary" id="nb">+ Rezervare</button>' : ''}</div>
-  <div class="card"><div class="gantt">${d.lines.map(l => `<div class="grow"><span><b>${esc(l.name)}</b><br><span class="small muted">${num(l.capacity_per_day)} sticle/zi ${can('tehnolog') ? `<a href="javascript:capLine(${l.id})">✎</a>` : ''}</span></span><div class="gtrack" style="height:34px">
+  <div class="card"><div class="gantt">${d.lines.map(l => `<div class="grow"><span><b>${esc(l.name)}</b><br><span class="small muted">${num(l.capacity_per_day)} sticle/zi ${can('tehnolog') ? `<a href="javascript:capLine(${l.id})"><i class=i-edit></i></a>` : ''}</span></span><div class="gtrack" style="height:34px">
     <div class="gtoday" style="left:${x(META.today)}%"></div>
     ${d.bookings.filter(b => b.line_id === l.id).map(b => `<div class="gbar ${b.order_id ? '' : 'mnt'}" title="${esc(b.number || b.note)} ${fd(b.start_date)}–${fd(b.end_date)}" style="left:${Math.max(0, x(b.start_date))}%;width:${Math.max(1.5, (dd(b.end_date, b.start_date) + 1) / span * 100)}%;cursor:pointer" onclick="${b.order_id ? `location.hash='#/comenzi/${b.order_id}'` : can('tehnolog', 'producere') ? `if(confirm('Ștergi rezervarea?')) act(()=>api('/lines/bookings/${b.id}','DELETE')).then(render)` : ''}">${esc(b.number ? b.number + ' · ' + (b.client || '') : b.note)}</div>`).join('')}</div></div>`).join('')}</div>
   <div class="small muted mt">Linia verticală închisă = azi · gri = mentenanță · vișiniu = comenzi.</div></div>`;
@@ -524,7 +526,7 @@ pages.depozit = async ({ q }) => {
   return `<div class="head"><div class="grow"><h1>Depozit digital</h1><div class="muted">Fiecare poziție are un cod unic, fiecare palet un pașaport. Click pe o poziție pentru detalii, transfer sau etichetă.</div></div>${can('depozit') ? '<button class="btn primary" id="rp">+ Recepție palet</button>' : ''}</div>
   <div class="card"><div class="head"><input id="wq" placeholder="Caută produs, cod palet, lot, client sau poziție (ex: H1-B03) și apasă Enter" value="${esc(q.q || '')}" style="flex:1">
     ${['H1', 'H2'].map(x => `<a class="btn ${h === x ? 'primary' : ''}" href="#/depozit?h=${x}">Hala ${x.slice(1)}</a>`).join('')}</div>
-  <div class="grid" style="grid-template-columns:2fr 1fr"><div><div class="wh">${grid}<div></div><div style="grid-column:2/-1" class="alert warn small">🚚 Zonă de încărcare · Rampa 1–2</div></div>
+  <div class="grid" style="grid-template-columns:2fr 1fr"><div><div class="wh">${grid}<div></div><div style="grid-column:2/-1" class="alert warn small"><i class=i-truck></i> Zonă de încărcare · Rampa 1–2</div></div>
     <div class="small muted">Ocupate: ${locs.filter(l => byLoc[l.code]).length} / ${locs.length} poziții</div></div>
     <div>${term ? `<h3>Rezultat: ${hits.length} paleți · ${num(hits.reduce((a, p) => a + p.qty, 0))} sticle</h3>${hits.map(p => `<div class="alert info" style="cursor:pointer" onclick="palletModal('${p.code}')"><b>${esc(p.product)}</b> · ${num(p.qty)} buc.<br><span class="small">${esc(p.code)} · ${esc(p.location || 'fără poziție')} · lot ${esc(p.lot)}</span></div>`).join('')}` : `<h3>Stoc pe produse</h3>${Object.entries(w.pallets.reduce((a, p) => { a[p.product] = (a[p.product] || 0) + p.qty; return a; }, {})).map(([k, v]) => `<div class="hbar" style="grid-template-columns:1fr 90px"><a href="#/depozit?q=${encodeURIComponent(k)}">${esc(k)}</a><span class="num">${num(v)}</span></div>`).join('')}`}</div></div></div>`;
 };
@@ -534,7 +536,7 @@ window.palletModal = async code => {
     <div><span>Data fabricării</span><b>${fd(p.prod_date)}</b></div><div><span>Client</span><b>${esc(p.client || '—')}</b></div><div><span>Comanda</span><b>${p.order_id ? `<a href="#/comenzi/${p.order_id}" onclick="closeModal()">${esc(p.number)}</a>` : '—'}</b></div>
     <div><span>Țara de destinație</span><b>${esc(p.dest_country || '—')}</b></div><div><span>Încărcare planificată</span><b>${fd(p.ship_date)}</b></div><div><span>Locația curentă</span><b>${esc(p.location || '—')}</b></div><div><span>Statut</span><b>${esc(p.status)}</b></div></div>
     <h3 class="mt">Istoric</h3>${p.history.map(h => `<div class="small">${fdt(h.at)} · ${esc(h.user || 'sistem')} · ${esc(h.action)} ${esc(h.details)}</div>`).join('') || '<div class="small muted">—</div>'}
-    <div class="modal-actions"><button class="btn" onclick="printLabel('${p.code}')">🏷️ Etichetă</button>${can('depozit') && p.status === 'în stoc' ? `<button class="btn" onclick="movePallet('${p.code}')">Transfer</button><button class="btn" onclick="shipPallet('${p.code}')">Expediază</button>` : ''}<button class="btn primary" onclick="closeModal()">Închide</button></div>`);
+    <div class="modal-actions"><button class="btn" onclick="printLabel('${p.code}')"><i class=i-tag></i> Etichetă</button>${can('depozit') && p.status === 'în stoc' ? `<button class="btn" onclick="movePallet('${p.code}')">Transfer</button><button class="btn" onclick="shipPallet('${p.code}')">Expediază</button>` : ''}<button class="btn primary" onclick="closeModal()">Închide</button></div>`);
 };
 window.movePallet = code => { const free = []; formModal({ title: `Transfer ${code}`, fields: [{ name: 'to', label: 'Poziția nouă (ex: H1-C07)', required: true }], intro: '<div class="alert info">Transferul se confirmă de depozitar și se înregistrează în istoricul paletului.</div>', submitLabel: 'Confirmă transferul', submit: v => api(`/pallets/${code}/move`, 'POST', { to: v.to.toUpperCase().trim() }) }); };
 window.shipPallet = async code => { if (confirm(`Expediezi paletul ${code}?`)) { await act(() => api(`/pallets/${code}/ship`, 'POST', {}), 'Palet expediat'); closeModal(); render(); } };
@@ -588,7 +590,7 @@ pages.mostre = async () => {
   window.editSmp = id => formModal({ title: 'Mostră', fields: f(window._smp.find(s => s.id === id)), submit: v => api('/samples/' + id, 'PUT', { ...v, client_id: v.client_id || null }) });
   afterRender.push(() => $('#nsm')?.addEventListener('click', () => formModal({ title: 'Mostră nouă', fields: f({}), submit: v => api('/samples', 'POST', { ...v, client_id: v.client_id || null }) })));
   return `<div class="head"><div class="grow"><h1>Gestionarea mostrelor</h1></div>${can('vanzari') ? '<button class="btn primary" id="nsm">+ Mostră</button>' : ''}</div>
-  <div class="card tbl"><table><tr><th>Destinatar</th><th>Produs</th><th class="num">Sticle</th><th>Expediată</th><th>Statut</th><th>Note</th><th></th></tr>${list.map(s => `<tr><td>${esc(s.client || s.prospect)}</td><td>${esc(s.product)}</td><td class="num">${s.qty}</td><td>${fd(s.sent_date)}</td><td><span class="tag ${s.status.includes('pozitiv') || s.status.includes('comandă') ? 'ok' : s.status.includes('negativ') ? 'bad' : 'warn'}">${esc(s.status)}</span></td><td class="small">${esc(s.notes || '')}</td><td>${can('vanzari') ? `<button class="btn sm" onclick="editSmp(${s.id})">✎</button>` : ''}</td></tr>`).join('')}</table></div>`;
+  <div class="card tbl"><table><tr><th>Destinatar</th><th>Produs</th><th class="num">Sticle</th><th>Expediată</th><th>Statut</th><th>Note</th><th></th></tr>${list.map(s => `<tr><td>${esc(s.client || s.prospect)}</td><td>${esc(s.product)}</td><td class="num">${s.qty}</td><td>${fd(s.sent_date)}</td><td><span class="tag ${s.status.includes('pozitiv') || s.status.includes('comandă') ? 'ok' : s.status.includes('negativ') ? 'bad' : 'warn'}">${esc(s.status)}</span></td><td class="small">${esc(s.notes || '')}</td><td>${can('vanzari') ? `<button class="btn sm" onclick="editSmp(${s.id})"><i class=i-edit></i></button>` : ''}</td></tr>`).join('')}</table></div>`;
 };
 
 // ---------- plăți ----------
@@ -636,15 +638,15 @@ pages.asistent = async () => {
       chatHist.push({ role: 'user', content: text }); draw(); $('#aq').value = '';
       $('#chat').insertAdjacentHTML('beforeend', '<div class="msg a" id="thinking">Analizez datele…</div>');
       try { const r = await api('/ai/ask', 'POST', { question: text, history: chatHist.slice(0, -1) }); chatHist.push({ role: 'assistant', content: r.answer, tools: r.tools }); }
-      catch (e) { chatHist.push({ role: 'assistant', content: '⚠️ ' + e.message }); }
+      catch (e) { chatHist.push({ role: 'assistant', content: '<i class=i-alert></i> ' + e.message }); }
       draw();
     };
-    const draw = () => { $('#chat').innerHTML = chatHist.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${esc(m.content)}${m.tools?.length ? `<div class="small muted" style="margin-top:6px">🔎 ${m.tools.length} interogări în baza de date</div>` : ''}</div>`).join('') || '<div class="muted">Pune o întrebare în română, rusă sau engleză.</div>'; $('#chat').scrollTop = 1e9; };
+    const draw = () => { $('#chat').innerHTML = chatHist.map(m => `<div class="msg ${m.role === 'user' ? 'u' : 'a'}">${esc(m.content)}${m.tools?.length ? `<div class="small muted" style="margin-top:6px"><i class=i-search></i> ${m.tools.length} interogări în baza de date</div>` : ''}</div>`).join('') || '<div class="muted">Pune o întrebare în română, rusă sau engleză.</div>'; $('#chat').scrollTop = 1e9; };
     draw();
     $('#af').onsubmit = e => { e.preventDefault(); go($('#aq').value); };
     document.querySelectorAll('.chips button').forEach(b => b.onclick = () => go(b.textContent));
   });
-  return `<div class="head"><div class="grow"><h1>🤖 EXPERTVIN AI</h1><div class="muted">Răspunsuri generate din datele reale ale sistemului. AI-ul doar citește și analizează — nu modifică nimic.</div></div></div>
+  return `<div class="head"><div class="grow"><h1><i class=i-asistent></i> EXPERTVIN AI</h1><div class="muted">Răspunsuri generate din datele reale ale sistemului. AI-ul doar citește și analizează — nu modifică nimic.</div></div></div>
   <div class="card"><div class="chips">${['Care sunt cei mai profitabili clienți?', 'Ce produse nu s-au vândut în ultimele șase luni?', 'Câți bani avem blocați în materiale neutilizate?', 'Ce facturi trebuie încasate în următoarele 30 de zile?', 'Dacă primesc astăzi o comandă de 30.000 de sticle Dragon Fire, când putem să o livrăm?', 'Ce materiale trebuie să comandăm pentru următoarele trei luni?'].map(s => `<button>${s}</button>`).join('')}</div>
   <div class="chat mt" id="chat"></div><form id="af" style="display:flex;gap:8px;margin-top:10px"><input id="aq" placeholder="Întreabă orice despre companie…" autocomplete="off"><button class="btn primary">Trimite</button></form></div>`;
 };
@@ -665,12 +667,12 @@ pages.setari = async () => {
     $('#nu').onclick = () => formModal({ title: 'Utilizator nou', fields: [{ name: 'name', label: 'Nume' }, { name: 'username', label: 'Utilizator' }, { name: 'role', label: 'Rol', type: 'select', options: roleOpts() }, { name: 'password', label: 'Parolă inițială (min. 8)', type: 'password' }], submit: v => api('/users', 'POST', v) });
   });
   return `<div class="head"><div class="grow"><h1>Setări</h1></div></div>
-  <div class="grid g3"><div class="card"><h2>✈️ Telegram</h2><p>${s.telegram.running ? `<span class="tag ok">conectat</span> @${esc(s.tg_bot_username)}` : s.tg_token_set ? `<span class="tag bad">eroare</span> ${esc(s.telegram.lastError)}` : '<span class="tag muted">neconfigurat</span>'}</p><p class="small muted">${s.telegram.linked} angajați conectați</p><button class="btn" id="stg">Configurează</button></div>
-  <div class="card"><h2>🤖 Asistent AI</h2><p>${s.ai_key_set ? '<span class="tag ok">cheie setată</span>' : '<span class="tag muted">fără cheie</span>'} · ${esc(s.ai_model)}</p><button class="btn" id="sai">Configurează</button></div>
-  <div class="card"><h2>🗒️ Raport zilnic</h2><p>Trimis automat la <b>${esc(s.daily_report_time)}</b></p><button class="btn" id="srep">Modifică</button></div></div>
+  <div class="grid g3"><div class="card"><h2><i class=i-send></i> Telegram</h2><p>${s.telegram.running ? `<span class="tag ok">conectat</span> @${esc(s.tg_bot_username)}` : s.tg_token_set ? `<span class="tag bad">eroare</span> ${esc(s.telegram.lastError)}` : '<span class="tag muted">neconfigurat</span>'}</p><p class="small muted">${s.telegram.linked} angajați conectați</p><button class="btn" id="stg">Configurează</button></div>
+  <div class="card"><h2><i class=i-asistent></i> Asistent AI</h2><p>${s.ai_key_set ? '<span class="tag ok">cheie setată</span>' : '<span class="tag muted">fără cheie</span>'} · ${esc(s.ai_model)}</p><button class="btn" id="sai">Configurează</button></div>
+  <div class="card"><h2><i class=i-raport></i> Raport zilnic</h2><p>Trimis automat la <b>${esc(s.daily_report_time)}</b></p><button class="btn" id="srep">Modifică</button></div></div>
   <div class="card mt"><div class="head"><h2 class="grow">Utilizatori și drepturi</h2><button class="btn primary" id="nu">+ Utilizator</button></div>
-  <table><tr><th>Nume</th><th>Utilizator</th><th>Rol</th><th>Telegram</th><th>Cod conectare</th><th>Activ</th><th></th></tr>${s.users.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${esc(META.roles[u.role])}</td><td>${u.tg ? '✅' : '—'}</td><td><code>${esc(u.link_code)}</code></td><td>${u.active ? '✅' : '❌'}</td>
-  <td><button class="btn sm" onclick="editUser(${u.id})">✎</button></td></tr>`).join('')}</table></div>`;
+  <table><tr><th>Nume</th><th>Utilizator</th><th>Rol</th><th>Telegram</th><th>Cod conectare</th><th>Activ</th><th></th></tr>${s.users.map(u => `<tr><td>${esc(u.name)}</td><td>${esc(u.username)}</td><td>${esc(META.roles[u.role])}</td><td>${u.tg ? '<i class=i-ok></i>' : '—'}</td><td><code>${esc(u.link_code)}</code></td><td>${u.active ? '<i class=i-ok></i>' : '❌'}</td>
+  <td><button class="btn sm" onclick="editUser(${u.id})"><i class=i-edit></i></button></td></tr>`).join('')}</table></div>`;
 };
 window.editUser = id => { const u = window._users.find(u => u.id === id); formModal({ title: u.name, fields: [{ name: 'name', label: 'Nume', value: u.name }, { name: 'role', label: 'Rol', type: 'select', options: roleOpts(), value: u.role }, { name: 'active', label: 'Activ', type: 'checkbox', value: u.active }, { name: 'password', label: 'Parolă nouă (opțional)', type: 'password' }], submit: v => api('/users/' + id, 'PUT', { ...v, active: v.active ? 1 : 0, password: v.password || undefined }) }); };
 pages.profil = async () => {
@@ -679,9 +681,9 @@ pages.profil = async () => {
     $('#lo').onclick = async () => { await api('/logout', 'POST'); location.reload(); };
   });
   return `<div class="head"><div class="grow"><h1>${esc(ME.name)}</h1><div class="muted">${esc(ME.role_name)} · ${esc(ME.username)}</div></div><button class="btn" id="pw">Schimbă parola</button><button class="btn" id="lo">Ieșire</button></div>
-  <div class="card"><h2>✈️ Conectare Telegram</h2>${ME.telegram_chat_id ? '<div class="alert ok">Contul tău este conectat la Telegram. Primești notificări, remindere și raportul zilnic.</div>' :
+  <div class="card"><h2><i class=i-send></i> Conectare Telegram</h2>${ME.telegram_chat_id ? '<div class="alert ok">Contul tău este conectat la Telegram. Primești notificări, remindere și raportul zilnic.</div>' :
     `<p>Deschide ${ME.bot ? `<a href="https://t.me/${esc(ME.bot)}?start=${esc(ME.link_code)}" target="_blank">@${esc(ME.bot)}</a>` : 'botul companiei'} în Telegram și trimite:</p><p style="font-size:22px"><code>/start ${esc(ME.link_code)}</code></p>
-    <p class="small muted">După conectare vei primi sarcinile cu butoane „✅ Executat” / „⚠️ Există o problemă”, remindere și raportul zilnic. Comenzi: /sarcini, /raport, /comanda EV-…, /stoc denumire.</p>`}</div>`;
+    <p class="small muted">După conectare vei primi sarcinile cu butoane „<i class=i-ok></i> Executat” / „<i class=i-alert></i> Există o problemă”, remindere și raportul zilnic. Comenzi: /sarcini, /raport, /comanda EV-…, /stoc denumire.</p>`}</div>`;
 };
 
 start();
