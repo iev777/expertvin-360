@@ -1,0 +1,25 @@
+# Configurare Render (render.com) – se aplică automat la „New → Blueprint”.
+services:
+  - type: web
+    name: expertvin-360
+    runtime: node
+    # free = demonstrație: baza de date se resetează la fiecare repornire.
+    # Pentru date reale: plan: starter + blocul „disk” de mai jos (decomentat).
+    plan: free
+    region: frankfurt
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: NODE_VERSION
+        value: "24"
+      # Parola inițială a tuturor conturilor – o introduceți la crearea serviciului.
+      - key: EV_DEMO_PASSWORD
+        sync: false
+    # disk:
+    #   name: expertvin-data
+    #   mountPath: /var/data
+    #   sizeGB: 1
+    # + variabila EV_DATA_DIR=/var/data

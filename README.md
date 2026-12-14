@@ -88,3 +88,10 @@ lib/ai.js          asistent AI (Claude, doar-citire)
 public/            interfața web
 data/              baza de date și documentele încărcate (backup: copiați acest folder)
 ```
+
+## Publicare pe Render
+
+Repository-ul conține `render.yaml`. Pe render.com: **New → Blueprint** → alegeți repository-ul `expertvin-360` → completați `EV_DEMO_PASSWORD` (parola inițială a conturilor) → **Apply**.
+
+- Planul `free` e potrivit pentru demonstrație: serviciul adoarme după ~15 min de inactivitate, iar baza de date se resetează la fiecare repornire.
+- Pentru lucru cu date reale: `plan: starter`, discul permanent din `render.yaml` și variabila `EV_DATA_DIR=/var/data`.

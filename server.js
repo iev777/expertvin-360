@@ -21,7 +21,7 @@ http.createServer((req, res) => {
   if (url.pathname.startsWith('/api/')) return handleApi(req, res, url);
   let f = path.join(PUB, path.normalize(url.pathname).replace(/^(\.\.[/\\])+/, ''));
   if (!f.startsWith(PUB) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(PUB, 'index.html');
-  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+  res.writeHead(200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex, nofollow' });
   fs.createReadStream(f).pipe(res);
 }).listen(PORT, HOST, () => console.log(`EXPERTVIN 360 rulează pe http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`));
 
