@@ -416,3 +416,4 @@ th{font-size:10.5px;font-weight:700;letter-spacing:1.1px;color:var(--muted)}
 .iconbtn.mob{display:none}
 @media(max-width:860px){.iconbtn.mob{display:inline-flex}.top .notif,.top .gres{position:fixed}}
 @media(max-width:860px){.me::after{content:"";display:block;width:22px;height:22px;margin:9px;background:var(--olive);-webkit-mask:var(--ic-profil) center/contain no-repeat;mask:var(--ic-profil) center/contain no-repeat}}
+.login-card .brand-big{color:var(--olive)}.login-card .brand-big i{color:var(--wine)}
